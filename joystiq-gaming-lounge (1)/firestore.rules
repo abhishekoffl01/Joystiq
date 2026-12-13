@@ -1,0 +1,538 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED PRIMITIVES ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSha256(hash) {
+      return hash is string && hash.size() == 64 && hash.matches('^[a-f0-9]{64}$');
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidEquipmentId(val) {
+      return val is string && (val == 'ps5' || val == 'ps4');
+    }
+
+    function isValidStaffEmailId(id) {
+      return id is string && id.size() >= 5 && id.size() <= 120 &&
+        id.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
+    function isValidStaffLoginId(val) {
+      return val is string && val.size() >= 3 && val.size() <= 120 &&
+        val.matches('^[a-z0-9._%+\\-@]+$');
+    }
+
+    function isOwner() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'abhishekoffl01@gmail.com';
+    }
+
+    function isEmployee() {
+      return isSignedIn() && (
+        (
+          request.auth.token.email_verified == true &&
+          request.auth.token.email is string &&
+          exists(/databases/$(database)/documents/staffEmails/$(request.auth.token.email.lower()))
+        ) || (
+          isValidId(request.auth.uid) &&
+          exists(/databases/$(database)/documents/staffUsers/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/staffUsers/$(request.auth.uid)).data.active == true &&
+          get(/databases/$(database)/documents/staffUsers/$(request.auth.uid)).data.role == 'employee'
+        )
+      );
+    }
+
+    function isAdmin() {
+      return isOwner() || isEmployee() || (
+        isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidCafeSettings(data) {
+      return data.keys().hasAll([
+          'businessName', 'locationAddress', 'openHour', 'closeHour',
+          'operatingHoursLabel', 'whatsappNumber', 'whatsappPrefill',
+          'mapsSearchUrl', 'mapsDirectionsUrl', 'groupDealsTitle',
+          'hasCustomLogo', 'logoVersion', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'businessName', 'locationAddress', 'openHour', 'closeHour',
+          'operatingHoursLabel', 'disabledHours', 'whatsappNumber', 'whatsappPrefill',
+          'mapsSearchUrl', 'mapsDirectionsUrl', 'groupDealsTitle',
+          'isCafeOpen', 'closureReason', 'freePlayEnabled', 'freePlayCycleLength',
+          'hasCustomLogo', 'logoVersion', 'updatedAt'
+        ]) &&
+        data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 80 &&
+        data.locationAddress is string && data.locationAddress.size() >= 1 && data.locationAddress.size() <= 180 &&
+        data.openHour is number && data.openHour >= 0 && data.openHour <= 23.5 &&
+        data.closeHour is number && data.closeHour > data.openHour && data.closeHour <= 24 &&
+        data.operatingHoursLabel is string && data.operatingHoursLabel.size() >= 1 && data.operatingHoursLabel.size() <= 60 &&
+        (!('disabledHours' in data) || (data.disabledHours is list && data.disabledHours.size() <= 48 && (data.disabledHours.size() == 0 || data.disabledHours[0] is number))) &&
+        data.whatsappNumber is string && data.whatsappNumber.size() >= 10 && data.whatsappNumber.size() <= 20 &&
+        data.whatsappPrefill is string && data.whatsappPrefill.size() <= 240 &&
+        data.mapsSearchUrl is string && data.mapsSearchUrl.size() <= 300 &&
+        data.mapsDirectionsUrl is string && data.mapsDirectionsUrl.size() <= 300 &&
+        data.groupDealsTitle is string && data.groupDealsTitle.size() >= 1 && data.groupDealsTitle.size() <= 80 &&
+        (!('isCafeOpen' in data) || data.isCafeOpen is bool) &&
+        (!('closureReason' in data) || (data.closureReason is string && data.closureReason.size() <= 200)) &&
+        (!('freePlayEnabled' in data) || data.freePlayEnabled is bool) &&
+        (!('freePlayCycleLength' in data) || (data.freePlayCycleLength is int && (data.freePlayCycleLength == 5 || data.freePlayCycleLength == 10))) &&
+        data.hasCustomLogo is bool &&
+        data.logoVersion is int && data.logoVersion >= 0 && data.logoVersion <= 100000 &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidEquipment(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'shortName', 'consolesCount', 'maxCapacity',
+          'capacityLabel', 'hourlyRate', 'offer2h', 'offer3h', 'offer4h',
+          'extendedRule', 'specs', 'popularGames', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'shortName', 'consolesCount', 'maxCapacity',
+          'capacityLabel', 'sharedPoolNote', 'hourlyRate', 'offer2h', 'offer3h', 'offer4h',
+          'extendedRule', 'specs', 'popularGames', 'updatedAt'
+        ]) &&
+        isValidEquipmentId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        data.shortName is string && data.shortName.size() >= 1 && data.shortName.size() <= 20 &&
+        data.consolesCount is int && data.consolesCount >= 1 && data.consolesCount <= 20 &&
+        data.maxCapacity is int && data.maxCapacity >= 1 && data.maxCapacity <= 20 &&
+        data.capacityLabel is string && data.capacityLabel.size() >= 1 && data.capacityLabel.size() <= 120 &&
+        (!('sharedPoolNote' in data) || (data.sharedPoolNote is string && data.sharedPoolNote.size() <= 200)) &&
+        data.hourlyRate is int && data.hourlyRate >= 10 && data.hourlyRate <= 5000 &&
+        data.offer2h is int && data.offer2h >= 10 && data.offer2h <= 20000 &&
+        data.offer3h is int && data.offer3h >= 10 && data.offer3h <= 30000 &&
+        data.offer4h is int && data.offer4h >= 10 && data.offer4h <= 40000 &&
+        data.extendedRule is string && (data.extendedRule == 'regular_hourly' || data.extendedRule == 'four_hour_plus_regular') &&
+        data.specs is list && data.specs.size() <= 10 && (data.specs.size() == 0 || data.specs[0] is string) &&
+        data.popularGames is list && data.popularGames.size() <= 12 && (data.popularGames.size() == 0 || data.popularGames[0] is string) &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidGroupDeal(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'subtitle', 'equipmentId', 'playersCount', 'durationHours',
+          'regularPrice', 'dealPrice', 'highlights', 'bookingType', 'active',
+          'sortOrder', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'subtitle', 'equipmentId', 'playersCount', 'durationHours',
+          'regularPrice', 'dealPrice', 'highlights', 'bookingType', 'active',
+          'sortOrder', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+        data.subtitle is string && data.subtitle.size() <= 200 &&
+        isValidEquipmentId(data.equipmentId) &&
+        data.playersCount is int && data.playersCount >= 1 && data.playersCount <= 20 &&
+        data.durationHours is int && data.durationHours >= 1 && data.durationHours <= 24 &&
+        data.regularPrice is int && data.regularPrice >= 0 && data.regularPrice <= 50000 &&
+        data.dealPrice is int && data.dealPrice >= 0 && data.dealPrice <= 50000 &&
+        data.highlights is list && data.highlights.size() <= 8 && (data.highlights.size() == 0 || data.highlights[0] is string) &&
+        data.bookingType is string && (data.bookingType == 'direct' || data.bookingType == 'whatsapp') &&
+        data.active is bool &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidBlockedSlot(data) {
+      return data.keys().hasAll([
+          'id', 'equipmentId', 'blockDate', 'startHour', 'endHour',
+          'unitsBlocked', 'reason', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'equipmentId', 'blockDate', 'startHour', 'endHour',
+          'unitsBlocked', 'reason', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidEquipmentId(data.equipmentId) &&
+        isValidDateString(data.blockDate) &&
+        data.startHour is number && data.startHour >= 0 && data.startHour <= 23.75 &&
+        data.endHour is number && data.endHour > data.startHour && data.endHour <= 24 &&
+        data.unitsBlocked is int && data.unitsBlocked >= 1 && data.unitsBlocked <= 20 &&
+        data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 160 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+          'id', 'equipmentId', 'bookingDate', 'startHour', 'durationHours', 'playersCount',
+          'dealId', 'dealTitle', 'customerName', 'customerPhone', 'phoneHash', 'receiptKey',
+          'customerEmail', 'notes', 'regularAmount', 'finalAmount', 'savingsAmount',
+          'status', 'paymentStatus', 'source', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'equipmentId', 'bookingDate', 'startHour', 'durationHours', 'playersCount',
+          'dealId', 'dealTitle', 'customerName', 'customerPhone', 'phoneHash', 'receiptKey',
+          'customerEmail', 'notes', 'regularAmount', 'finalAmount', 'savingsAmount',
+          'status', 'paymentStatus', 'source', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) && data.id.size() >= 6 && data.id.size() <= 32 &&
+        isValidEquipmentId(data.equipmentId) &&
+        isValidDateString(data.bookingDate) &&
+        data.startHour is number && data.startHour >= 0 && data.startHour <= 23.75 &&
+        data.durationHours is int && data.durationHours >= 1 && data.durationHours <= 24 &&
+        data.startHour + data.durationHours <= 24 &&
+        data.playersCount is int && data.playersCount >= 1 && data.playersCount <= 20 &&
+        (data.dealId == null || (data.dealId is string && data.dealId.size() <= 64)) &&
+        (data.dealTitle == null || (data.dealTitle is string && data.dealTitle.size() <= 120)) &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 80 &&
+        data.customerPhone is string && data.customerPhone.size() >= 4 && data.customerPhone.size() <= 20 &&
+        (data.phoneHash == '' || isValidSha256(data.phoneHash)) &&
+        (data.receiptKey == '' || isValidSha256(data.receiptKey)) &&
+        data.customerEmail is string && data.customerEmail.size() <= 120 &&
+        data.notes is string && data.notes.size() <= 240 &&
+        data.regularAmount is int && data.regularAmount >= 0 && data.regularAmount <= 50000 &&
+        data.finalAmount is int && data.finalAmount >= 0 && data.finalAmount <= 50000 &&
+        data.savingsAmount is int && data.savingsAmount >= 0 && data.savingsAmount <= 50000 &&
+        (data.finalAmount + data.savingsAmount == data.regularAmount) &&
+        data.status is string && data.status in ['confirmed', 'checked_in', 'completed', 'cancelled'] &&
+        data.paymentStatus is string && data.paymentStatus in ['pay_at_venue', 'paid', 'refunded'] &&
+        data.source is string && data.source in ['online', 'walk_in'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidSlotAllocation(data) {
+      return data.keys().hasAll([
+          'bookingId', 'equipmentId', 'bookingDate', 'startHour',
+          'durationHours', 'playersCount', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'bookingId', 'equipmentId', 'bookingDate', 'startHour',
+          'durationHours', 'playersCount', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.bookingId) && data.bookingId.size() >= 6 && data.bookingId.size() <= 32 &&
+        isValidEquipmentId(data.equipmentId) &&
+        isValidDateString(data.bookingDate) &&
+        data.startHour is number && data.startHour >= 0 && data.startHour <= 23.75 &&
+        data.durationHours is int && data.durationHours >= 1 && data.durationHours <= 24 &&
+        data.startHour + data.durationHours <= 24 &&
+        data.playersCount is int && data.playersCount >= 1 && data.playersCount <= 20 &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidBookingReceipt(data) {
+      return data.keys().hasAll([
+          'bookingId', 'equipmentId', 'bookingDate', 'startHour', 'durationHours',
+          'playersCount', 'dealTitle', 'regularAmount', 'finalAmount', 'savingsAmount',
+          'status', 'paymentStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'bookingId', 'equipmentId', 'bookingDate', 'startHour', 'durationHours',
+          'playersCount', 'dealTitle', 'regularAmount', 'finalAmount', 'savingsAmount',
+          'status', 'paymentStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.bookingId) && data.bookingId.size() >= 6 && data.bookingId.size() <= 32 &&
+        isValidEquipmentId(data.equipmentId) &&
+        isValidDateString(data.bookingDate) &&
+        data.startHour is number && data.startHour >= 0 && data.startHour <= 23.75 &&
+        data.durationHours is int && data.durationHours >= 1 && data.durationHours <= 24 &&
+        data.playersCount is int && data.playersCount >= 1 && data.playersCount <= 20 &&
+        (data.dealTitle == null || (data.dealTitle is string && data.dealTitle.size() <= 120)) &&
+        data.regularAmount is int && data.regularAmount >= 0 && data.regularAmount <= 50000 &&
+        data.finalAmount is int && data.finalAmount >= 0 && data.finalAmount <= 50000 &&
+        data.savingsAmount is int && data.savingsAmount >= 0 && data.savingsAmount <= 50000 &&
+        data.status is string && data.status in ['confirmed', 'checked_in', 'completed', 'cancelled'] &&
+        data.paymentStatus is string && data.paymentStatus in ['pay_at_venue', 'paid', 'refunded'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidLoyaltyProfile(data) {
+      return data.keys().hasAll([
+          'phoneLast4', 'totalBookings', 'completedCycles',
+          'lastBookingId', 'recentBookings', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'phoneLast4', 'totalBookings', 'completedCycles',
+          'lastBookingId', 'recentBookings', 'createdAt', 'updatedAt'
+        ]) &&
+        data.phoneLast4 is string && data.phoneLast4.size() == 4 && data.phoneLast4.matches('^[0-9]{4}$') &&
+        data.totalBookings is int && data.totalBookings >= 0 && data.totalBookings <= 10000 &&
+        data.completedCycles is int && data.completedCycles >= 0 && data.completedCycles <= 1000 &&
+        isValidId(data.lastBookingId) && data.lastBookingId.size() >= 6 && data.lastBookingId.size() <= 32 &&
+        data.recentBookings is list && data.recentBookings.size() <= 10 &&
+        (data.recentBookings.size() == 0 || data.recentBookings[0] is map) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidBrandAsset(data) {
+      return data.keys().hasAll(['dataUrl', 'updatedAt']) &&
+        data.keys().hasOnly(['dataUrl', 'updatedAt']) &&
+        data.dataUrl is string && data.dataUrl.size() <= 700000 &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'role', 'createdAt']) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        data.role is string && data.role == 'admin' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidStaffEmail(data) {
+      return data.keys().hasAll(['email', 'name', 'role', 'addedBy', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'name', 'role', 'addedBy', 'createdAt']) &&
+        isValidStaffEmailId(data.email) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        data.role is string && data.role == 'employee' &&
+        data.addedBy is string && data.addedBy.size() >= 5 && data.addedBy.size() <= 120 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidStaffUser(data) {
+      return data.keys().hasAll(['uid', 'loginId', 'authEmail', 'name', 'role', 'active', 'addedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'loginId', 'authEmail', 'name', 'role', 'active', 'addedBy', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        isValidStaffLoginId(data.loginId) &&
+        data.authEmail is string && data.authEmail.size() >= 5 && data.authEmail.size() <= 160 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        data.role is string && data.role == 'employee' &&
+        data.active is bool &&
+        data.addedBy is string && data.addedBy.size() >= 5 && data.addedBy.size() <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    // --- COLLECTION RULES ---
+
+    // 1. Cafe Settings (Public storefront read, Owner full write, Employee open/closed toggle only)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'cafe';
+      allow list: if isAdmin();
+      allow create: if isValidId(settingId) && settingId == 'cafe' && isValidCafeSettings(incoming()) && isOwner();
+      allow update: if isValidId(settingId) && settingId == 'cafe' && isValidCafeSettings(incoming()) && (
+        isOwner() || (
+          isEmployee() &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['isCafeOpen', 'closureReason', 'updatedAt'])
+        )
+      );
+      allow delete: if false;
+    }
+
+    // 2. Equipment Catalog & Pricing (Public read, Owner write)
+    match /equipment/{equipmentId} {
+      allow get: if isValidEquipmentId(equipmentId);
+      allow list: if resource.data.id in ['ps5', 'ps4'];
+      allow create: if isValidEquipmentId(equipmentId) && isValidEquipment(incoming()) && incoming().id == equipmentId && isOwner();
+      allow update: if isValidEquipmentId(equipmentId) && isValidEquipment(incoming()) && incoming().id == existing().id && isOwner();
+      allow delete: if false;
+    }
+
+    // 3. Special Group Deals (Public active read, Staff read all, Owner write)
+    match /groupDeals/{dealId} {
+      allow get: if isValidId(dealId) && (resource.data.active == true || isAdmin());
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isValidId(dealId) && isValidGroupDeal(incoming()) && incoming().id == dealId && incoming().createdAt == request.time && isOwner();
+      allow update: if isValidId(dealId) && isValidGroupDeal(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && isOwner();
+      allow delete: if isValidId(dealId) && isOwner();
+    }
+
+    // 4. Capacity Blocks (Public non-PII schedule read, Admin write)
+    match /blockedSlots/{blockId} {
+      allow get: if isValidId(blockId);
+      allow list: if resource.data.blockDate is string || isAdmin();
+      allow create: if isValidId(blockId) && isValidBlockedSlot(incoming()) && incoming().id == blockId && incoming().createdAt == request.time && isAdmin();
+      allow update: if isValidId(blockId) && isValidBlockedSlot(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && isAdmin();
+      allow delete: if isValidId(blockId) && isAdmin();
+    }
+
+    // 5. Private Customer Bookings (STRICT PII ISOLATION: Admin-only read/update/delete; Atomic validated create)
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(bookingId) &&
+        isValidBooking(incoming()) &&
+        incoming().id == bookingId &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/slotAllocations/$(bookingId)) &&
+        (
+          isAdmin() || (
+            incoming().source == 'online' &&
+            incoming().status == 'confirmed' &&
+            incoming().paymentStatus == 'pay_at_venue'
+          )
+        );
+      allow update: if isValidId(bookingId) &&
+        isValidBooking(incoming()) &&
+        isAdmin() &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'notes', 'updatedAt']);
+      allow delete: if isValidId(bookingId) && isOwner();
+    }
+
+    // 6. Public Non-PII Slot Allocations (Atomic mirror of bookings for live availability)
+    match /slotAllocations/{bookingId} {
+      allow get: if isValidId(bookingId);
+      allow list: if resource.data.bookingDate is string || isAdmin();
+      allow create: if isValidId(bookingId) &&
+        isValidSlotAllocation(incoming()) &&
+        incoming().bookingId == bookingId &&
+        incoming().createdAt == request.time &&
+        incoming().active == true &&
+        existsAfter(/databases/$(database)/documents/bookings/$(bookingId)) &&
+        getAfter(/databases/$(database)/documents/bookings/$(bookingId)).data.equipmentId == incoming().equipmentId &&
+        getAfter(/databases/$(database)/documents/bookings/$(bookingId)).data.bookingDate == incoming().bookingDate &&
+        getAfter(/databases/$(database)/documents/bookings/$(bookingId)).data.startHour == incoming().startHour &&
+        getAfter(/databases/$(database)/documents/bookings/$(bookingId)).data.durationHours == incoming().durationHours &&
+        getAfter(/databases/$(database)/documents/bookings/$(bookingId)).data.playersCount == incoming().playersCount;
+      allow update: if isValidId(bookingId) &&
+        isValidSlotAllocation(incoming()) &&
+        isAdmin() &&
+        incoming().bookingId == existing().bookingId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['active', 'updatedAt']);
+      allow delete: if isValidId(bookingId) && isOwner();
+    }
+
+    // 7. Get-Only Non-PII Booking Receipts (Keyed by SHA-256(ref:phone10))
+    match /bookingReceipts/{receiptKey} {
+      allow get: if isValidSha256(receiptKey);
+      allow list: if isAdmin();
+      allow create: if isValidSha256(receiptKey) &&
+        isValidBookingReceipt(incoming()) &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/bookings/$(incoming().bookingId)) &&
+        getAfter(/databases/$(database)/documents/bookings/$(incoming().bookingId)).data.receiptKey == receiptKey;
+      allow update: if isValidSha256(receiptKey) &&
+        isValidBookingReceipt(incoming()) &&
+        isAdmin() &&
+        incoming().bookingId == existing().bookingId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'updatedAt']);
+      allow delete: if isValidSha256(receiptKey) && isOwner();
+    }
+
+    // 8. Get-Only Non-PII Loyalty Milestone Profiles (Keyed by SHA-256(phone10))
+    match /loyaltyProfiles/{phoneHash} {
+      allow get: if isValidSha256(phoneHash);
+      allow list: if isAdmin();
+      allow create: if isValidSha256(phoneHash) &&
+        isValidLoyaltyProfile(incoming()) &&
+        incoming().createdAt == request.time &&
+        (
+          isAdmin() || (
+            incoming().totalBookings == 1 &&
+            incoming().completedCycles == 0 &&
+            existsAfter(/databases/$(database)/documents/bookings/$(incoming().lastBookingId)) &&
+            getAfter(/databases/$(database)/documents/bookings/$(incoming().lastBookingId)).data.phoneHash == phoneHash
+          )
+        );
+      allow update: if isValidSha256(phoneHash) &&
+        isValidLoyaltyProfile(incoming()) &&
+        incoming().phoneLast4 == existing().phoneLast4 &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['totalBookings', 'completedCycles', 'recentBookings', 'lastBookingId', 'updatedAt'])
+          ) || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['totalBookings', 'completedCycles', 'recentBookings', 'lastBookingId', 'updatedAt']) &&
+            incoming().totalBookings == existing().totalBookings + 1 &&
+            (incoming().completedCycles == existing().completedCycles || incoming().completedCycles == existing().completedCycles + 1) &&
+            incoming().completedCycles <= int(incoming().totalBookings / 5) &&
+            !exists(/databases/$(database)/documents/bookings/$(incoming().lastBookingId)) &&
+            existsAfter(/databases/$(database)/documents/bookings/$(incoming().lastBookingId)) &&
+            getAfter(/databases/$(database)/documents/bookings/$(incoming().lastBookingId)).data.phoneHash == phoneHash
+          )
+        );
+      allow delete: if isValidSha256(phoneHash) && isOwner();
+    }
+
+    // 9. Optional Compressed Brand Logo Asset (Public get, Owner write)
+    match /brandAssets/{assetId} {
+      allow get: if isValidId(assetId) && assetId == 'logo';
+      allow list: if isAdmin();
+      allow create, update: if isValidId(assetId) && assetId == 'logo' && isValidBrandAsset(incoming()) && isOwner();
+      allow delete: if isValidId(assetId) && assetId == 'logo' && isOwner();
+    }
+
+    // 10. Admins Registry (Verified owner only)
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && request.auth.uid == uid;
+      allow list: if isOwner();
+      allow create: if isValidId(uid) && isValidAdminUser(incoming()) && incoming().createdAt == request.time && isOwner();
+      allow update: if isValidId(uid) && isValidAdminUser(incoming()) && incoming().createdAt == existing().createdAt && isOwner();
+      allow delete: if isValidId(uid) && isOwner();
+    }
+
+    // 11. Employee Staff Emails Registry (Keyed by lowercase email, managed by Owner only)
+    match /staffEmails/{emailId} {
+      allow get: if isValidStaffEmailId(emailId) && (
+        isOwner() || (
+          isSignedIn() &&
+          request.auth.token.email_verified == true &&
+          request.auth.token.email is string &&
+          request.auth.token.email.lower() == emailId
+        )
+      );
+      allow list: if isOwner();
+      allow create: if isValidStaffEmailId(emailId) &&
+        isValidStaffEmail(incoming()) &&
+        incoming().email == emailId &&
+        incoming().createdAt == request.time &&
+        isOwner();
+      allow update: if false;
+      allow delete: if isValidStaffEmailId(emailId) && isOwner();
+    }
+
+    // 12. Employee ID & Password Accounts Registry (Keyed by Firebase Auth UID, managed by Owner only)
+    match /staffUsers/{uid} {
+      allow get: if isValidId(uid) && (isOwner() || (isSignedIn() && request.auth.uid == uid));
+      allow list: if isOwner();
+      allow create: if isValidId(uid) &&
+        isValidStaffUser(incoming()) &&
+        incoming().uid == uid &&
+        incoming().createdAt == request.time &&
+        isOwner();
+      allow update: if isValidId(uid) &&
+        isValidStaffUser(incoming()) &&
+        isOwner() &&
+        incoming().uid == existing().uid &&
+        incoming().loginId == existing().loginId &&
+        incoming().authEmail == existing().authEmail &&
+        incoming().role == existing().role &&
+        incoming().addedBy == existing().addedBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'active', 'updatedAt']);
+      allow delete: if isValidId(uid) && isOwner();
+    }
+  }
+}

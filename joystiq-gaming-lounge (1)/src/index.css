@@ -1,0 +1,151 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #090912;
+    color: #f1f5f9;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    overflow-x: clip;
+    background-color: #090912;
+    background-image:
+      radial-gradient(ellipse 65% 45% at 50% 0%, rgba(124, 58, 237, 0.16), transparent 70%),
+      radial-gradient(ellipse 45% 35% at 85% 20%, rgba(224, 64, 251, 0.1), transparent 65%),
+      radial-gradient(ellipse 45% 35% at 15% 25%, rgba(0, 212, 255, 0.08), transparent 65%);
+  }
+
+  @media (min-width: 1024px) {
+    body {
+      background-attachment: fixed;
+    }
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #00d4ff;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes loyalty-float-bounce {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  20% {
+    transform: translate3d(0, -7px, 0);
+  }
+  38% {
+    transform: translate3d(0, 0, 0);
+  }
+  52% {
+    transform: translate3d(0, -3px, 0);
+  }
+  68% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ticket-foil-sweep {
+  0%,
+  58% {
+    transform: translate3d(-140%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  66% {
+    opacity: 0.55;
+  }
+  84% {
+    transform: translate3d(260%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(260%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.animate-loyalty-bounce {
+  animation: loyalty-float-bounce 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  backface-visibility: hidden;
+  will-change: transform;
+}
+
+.animate-loyalty-bounce:hover,
+.animate-loyalty-bounce:focus-visible {
+  animation-play-state: paused;
+}
+
+.animate-ticket-foil {
+  animation: ticket-foil-sweep 3.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes campaign-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-campaign-marquee {
+  display: flex;
+  width: max-content;
+  animation: campaign-marquee 28s linear infinite;
+  will-change: transform;
+}
+
+.animate-campaign-marquee:hover {
+  animation-play-state: paused;
+}
+
+button,
+a {
+  touch-action: manipulation;
+}

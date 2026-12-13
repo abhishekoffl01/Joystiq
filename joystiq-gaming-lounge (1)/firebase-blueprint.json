@@ -1,0 +1,762 @@
+{
+  "entities": {
+    "CafeSettings": {
+      "title": "CafeSettings",
+      "description": "Public JOYSTIQ gaming cafe configuration and operating metadata.",
+      "type": "object",
+      "properties": {
+        "businessName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "locationAddress": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "openHour": {
+          "type": "number"
+        },
+        "closeHour": {
+          "type": "number"
+        },
+        "operatingHoursLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "disabledHours": {
+          "type": "array",
+          "description": "Start hours (0-23.5, supporting :00 and :30 slots) disabled daily by the owner."
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s]+$"
+        },
+        "whatsappPrefill": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "mapsSearchUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "mapsDirectionsUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "groupDealsTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "isCafeOpen": {
+          "type": "boolean"
+        },
+        "closureReason": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "freePlayEnabled": {
+          "type": "boolean"
+        },
+        "freePlayCycleLength": {
+          "type": "number",
+          "enum": [5, 10]
+        },
+        "hasCustomLogo": {
+          "type": "boolean"
+        },
+        "logoVersion": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "businessName",
+        "locationAddress",
+        "openHour",
+        "closeHour",
+        "operatingHoursLabel",
+        "whatsappNumber",
+        "whatsappPrefill",
+        "mapsSearchUrl",
+        "mapsDirectionsUrl",
+        "groupDealsTitle",
+        "hasCustomLogo",
+        "logoVersion",
+        "updatedAt"
+      ]
+    },
+    "EquipmentConfig": {
+      "title": "EquipmentConfig",
+      "description": "Console station catalog and multi-hour pricing configuration (PS5 and PS4).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": ["ps5", "ps4"]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "shortName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "consolesCount": {
+          "type": "number"
+        },
+        "maxCapacity": {
+          "type": "number"
+        },
+        "capacityLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "sharedPoolNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "hourlyRate": {
+          "type": "number"
+        },
+        "offer2h": {
+          "type": "number"
+        },
+        "offer3h": {
+          "type": "number"
+        },
+        "offer4h": {
+          "type": "number"
+        },
+        "extendedRule": {
+          "type": "string",
+          "enum": ["regular_hourly", "four_hour_plus_regular"]
+        },
+        "specs": {
+          "type": "array"
+        },
+        "popularGames": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "shortName",
+        "consolesCount",
+        "maxCapacity",
+        "capacityLabel",
+        "hourlyRate",
+        "offer2h",
+        "offer3h",
+        "offer4h",
+        "extendedRule",
+        "specs",
+        "popularGames",
+        "updatedAt"
+      ]
+    },
+    "GroupDeal": {
+      "title": "GroupDeal",
+      "description": "Special multi-player bundle deals displayed on the Book Now page.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "equipmentId": {
+          "type": "string",
+          "enum": ["ps5", "ps4"]
+        },
+        "playersCount": {
+          "type": "number"
+        },
+        "durationHours": {
+          "type": "number"
+        },
+        "regularPrice": {
+          "type": "number"
+        },
+        "dealPrice": {
+          "type": "number"
+        },
+        "highlights": {
+          "type": "array"
+        },
+        "bookingType": {
+          "type": "string",
+          "enum": ["direct", "whatsapp"]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "subtitle",
+        "equipmentId",
+        "playersCount",
+        "durationHours",
+        "regularPrice",
+        "dealPrice",
+        "highlights",
+        "bookingType",
+        "active",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BlockedSlot": {
+      "title": "BlockedSlot",
+      "description": "Admin maintenance or private-event capacity hold.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "equipmentId": {
+          "type": "string",
+          "enum": ["ps5", "ps4"]
+        },
+        "blockDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "startHour": {
+          "type": "number"
+        },
+        "endHour": {
+          "type": "number"
+        },
+        "unitsBlocked": {
+          "type": "number"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "equipmentId",
+        "blockDate",
+        "startHour",
+        "endHour",
+        "unitsBlocked",
+        "reason",
+        "createdAt"
+      ]
+    },
+    "BookingRecord": {
+      "title": "BookingRecord",
+      "description": "Private booking document containing customer contact PII (admin-readable only).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "equipmentId": {
+          "type": "string",
+          "enum": ["ps5", "ps4"]
+        },
+        "bookingDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "startHour": {
+          "type": "number"
+        },
+        "durationHours": {
+          "type": "number"
+        },
+        "playersCount": {
+          "type": "number"
+        },
+        "dealId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "dealTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "phoneHash": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "receiptKey": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "customerEmail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "regularAmount": {
+          "type": "number"
+        },
+        "finalAmount": {
+          "type": "number"
+        },
+        "savingsAmount": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "checked_in", "completed", "cancelled"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["pay_at_venue", "paid", "refunded"]
+        },
+        "source": {
+          "type": "string",
+          "enum": ["online", "walk_in"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "equipmentId",
+        "bookingDate",
+        "startHour",
+        "durationHours",
+        "playersCount",
+        "customerName",
+        "customerPhone",
+        "phoneHash",
+        "receiptKey",
+        "customerEmail",
+        "notes",
+        "regularAmount",
+        "finalAmount",
+        "savingsAmount",
+        "status",
+        "paymentStatus",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SlotAllocation": {
+      "title": "SlotAllocation",
+      "description": "Public non-PII capacity reservation mirrored atomically with a BookingRecord for live hourly availability.",
+      "type": "object",
+      "properties": {
+        "bookingId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "equipmentId": {
+          "type": "string",
+          "enum": ["ps5", "ps4"]
+        },
+        "bookingDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "startHour": {
+          "type": "number"
+        },
+        "durationHours": {
+          "type": "number"
+        },
+        "playersCount": {
+          "type": "number"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "bookingId",
+        "equipmentId",
+        "bookingDate",
+        "startHour",
+        "durationHours",
+        "playersCount",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BookingReceipt": {
+      "title": "BookingReceipt",
+      "description": "Non-PII booking lookup record keyed by SHA-256(bookingRef:phone10) for get-only customer lookup.",
+      "type": "object",
+      "properties": {
+        "bookingId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "equipmentId": {
+          "type": "string",
+          "enum": ["ps5", "ps4"]
+        },
+        "bookingDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "startHour": {
+          "type": "number"
+        },
+        "durationHours": {
+          "type": "number"
+        },
+        "playersCount": {
+          "type": "number"
+        },
+        "dealTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "regularAmount": {
+          "type": "number"
+        },
+        "finalAmount": {
+          "type": "number"
+        },
+        "savingsAmount": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "checked_in", "completed", "cancelled"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["pay_at_venue", "paid", "refunded"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "bookingId",
+        "equipmentId",
+        "bookingDate",
+        "startHour",
+        "durationHours",
+        "playersCount",
+        "regularAmount",
+        "finalAmount",
+        "savingsAmount",
+        "status",
+        "paymentStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LoyaltyProfile": {
+      "title": "LoyaltyProfile",
+      "description": "Non-PII 5th-booking-FREE repeating milestone tracker keyed by SHA-256 of normalized 10-digit mobile number.",
+      "type": "object",
+      "properties": {
+        "phoneLast4": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[0-9]{4}$"
+        },
+        "totalBookings": {
+          "type": "number"
+        },
+        "completedCycles": {
+          "type": "number"
+        },
+        "lastBookingId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recentBookings": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "phoneLast4",
+        "totalBookings",
+        "completedCycles",
+        "lastBookingId",
+        "recentBookings",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BrandAsset": {
+      "title": "BrandAsset",
+      "description": "Optional compressed custom logo data URL managed by admin.",
+      "type": "object",
+      "properties": {
+        "dataUrl": {
+          "type": "string",
+          "maxLength": 700000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["dataUrl", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized JOYSTIQ lounge administrator record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "StaffEmail": {
+      "title": "StaffEmail",
+      "description": "Authorized JOYSTIQ employee Google email login record managed by the Owner.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "role": {
+          "type": "string",
+          "enum": ["employee"]
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "name", "role", "addedBy", "createdAt"]
+    },
+    "StaffUser": {
+      "title": "StaffUser",
+      "description": "Employee ID & password login account created by the Owner (keyed by Firebase Auth UID).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "loginId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "pattern": "^[a-z0-9._%+\\-@]+$"
+        },
+        "authEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "role": {
+          "type": "string",
+          "enum": ["employee"]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "loginId", "authEmail", "name", "role", "active", "addedBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/CafeSettings" },
+      "description": "Singleton cafe settings document at /settings/cafe."
+    },
+    "/equipment/{equipmentId}": {
+      "schema": { "$ref": "#/entities/EquipmentConfig" },
+      "description": "Console station configurations (/equipment/ps5, /equipment/ps4)."
+    },
+    "/groupDeals/{dealId}": {
+      "schema": { "$ref": "#/entities/GroupDeal" },
+      "description": "Active and inactive special group bundle deals."
+    },
+    "/blockedSlots/{blockId}": {
+      "schema": { "$ref": "#/entities/BlockedSlot" },
+      "description": "Admin capacity holds by equipment, date, and hour range."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/BookingRecord" },
+      "description": "Private customer booking ledger containing contact PII (admin read/update/delete only)."
+    },
+    "/slotAllocations/{bookingId}": {
+      "schema": { "$ref": "#/entities/SlotAllocation" },
+      "description": "Public non-PII hourly capacity mirror created atomically with /bookings/{bookingId}."
+    },
+    "/bookingReceipts/{receiptKey}": {
+      "schema": { "$ref": "#/entities/BookingReceipt" },
+      "description": "Get-only non-PII booking lookup record keyed by SHA-256(ref:phone10)."
+    },
+    "/loyaltyProfiles/{phoneHash}": {
+      "schema": { "$ref": "#/entities/LoyaltyProfile" },
+      "description": "Get-only non-PII loyalty milestone streak document keyed by SHA-256(phone10)."
+    },
+    "/brandAssets/{assetId}": {
+      "schema": { "$ref": "#/entities/BrandAsset" },
+      "description": "Optional compressed custom brand logo override at /brandAssets/logo."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Additional authorized admin accounts."
+    },
+    "/staffEmails/{emailId}": {
+      "schema": { "$ref": "#/entities/StaffEmail" },
+      "description": "Employee Google email allowlist keyed by lowercase email address (Owner managed)."
+    },
+    "/staffUsers/{uid}": {
+      "schema": { "$ref": "#/entities/StaffUser" },
+      "description": "Employee ID & password accounts keyed by Firebase Auth UID (Owner managed)."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "JOYSTIQ Gaming Lounge",
+  "description": "Premium gaming café in Bengaluru featuring PlayStation 5 and PlayStation 4 console stations with real-time slot booking, discounted multi-hour packages, special group deals, and a live admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
